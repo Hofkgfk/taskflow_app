@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Quản lý Công việc &amp; Lịch trình Cá nhân</title>
+  <link rel="stylesheet" href="node_modules/@fontsource/be-vietnam-pro/400.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/be-vietnam-pro/500.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/be-vietnam-pro/600.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/be-vietnam-pro/700.css" />
+  <link rel="stylesheet" href="node_modules/bootstrap-icons/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header & Navigation -->
+    <header class="topbar">
+      <div class="topbar-main">
+        <div class="brand">
+          <img class="brand-logo" src="assets/logo.png" alt="" />
+          <div>
+            <div class="brand-title">TaskFlow</div>
+            <div class="brand-sub">Công việc &amp; Lịch trình cá nhân</div>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" role="tablist" aria-label="Chuyển đổi chế độ xem">
+          <button class="nav-tab active" id="tabBtnTasks" role="tab" aria-selected="true" data-tab="tasks">
+            <i class="bi bi-check2-square"></i>
+            <span>Task hiện có</span>
+            <span class="tab-badge" id="navTaskBadge">0</span>
+          </button>
+          <button class="nav-tab" id="tabBtnCalendar" role="tab" aria-selected="false" data-tab="calendar">
+            <i class="bi bi-calendar3"></i>
+            <span>Lịch trình</span>
+          </button>
+          <button class="nav-tab" id="tabBtnTags" role="tab" aria-selected="false" data-tab="tags">
+            <i class="bi bi-tags"></i>
+            <span>Quản lý Tag</span>
+            <span class="tab-badge" id="navTagBadge">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="topbar-sub">
+        <div class="live-clock" title="Thời gian thực hệ thống">
+          <span class="clock-time" id="liveClockTime">--:--:--</span>
+          <span class="clock-date" id="liveClockDate">Đang tải...</span>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="today-pill" id="todaySummaryPill" title="Số task chưa hoàn thành trong hôm nay">
+            <span class="dot"></span>
+            <span id="todayCountText">Hôm nay: 0 việc</span>
+          </div>
+          <button type="button" class="btn-icon theme-toggle" id="themeToggle" aria-label="Bật chế độ tối" aria-pressed="false" title="Bật chế độ tối">
+            <i class="bi bi-moon-stars" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="btn-icon theme-toggle settings-toggle" id="settingsToggle" aria-label="Cài đặt" title="Cài đặt">
+            <i class="bi bi-gear" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Views -->
+    <main class="main-content">
+      <!-- TAB 1: TASK HIỆN CÓ -->
+      <section class="view-section active" id="viewTasks" role="tabpanel">
+        <div class="quick-add-card">
+          <div class="quick-bar">
+            <span class="quick-plus" aria-hidden="true"><i class="bi bi-plus-lg"></i></span>
+            <input
+              type="text"
+              id="quickAddInput"
+              class="quick-bar-input"
+              placeholder="Thêm công việc... (vd: tối nay 20h nộp báo cáo dl học tập)"
+              autocomplete="off"
+            />
+
+            <div class="quick-bar-tools">
+              <div class="quick-popover-anchor">
+                <button type="button" class="quick-tool-btn" id="quickTagBtn" title="Chọn hoặc tạo tag">
+                  <i class="bi bi-tag"></i>
+                  <span id="quickTagLabel">Tag</span>
+                </button>
+                <div class="quick-popover" id="quickTagPopover">
+                  <div class="quick-popover-title">Chọn hoặc tạo tag mới</div>
+                  <div class="quick-tag-list" id="quickTagList"></div>
+                  <div class="quick-inline-create-tag">
+                    <input
+                      type="text"
+                      id="quickInlineTagName"
+                      class="quick-inline-tag-input"
+                      placeholder="Tên tag mới..."
+                      maxlength="32"
+                    />
+                    <div class="color-picker color-picker-compact" data-color-picker>
+                      <input type="hidden" id="quickInlineTagColor" value="#83C6F7" />
+                      <button type="button" class="color-picker-trigger" aria-label="Chọn màu tag">
+                        <span class="color-picker-swatch"></span>
+                        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                      </button>
+                      <div class="color-picker-popup">
+                        <div class="color-picker-swatches"></div>
+                        <label class="color-picker-custom">
+                          <span>Mã màu</span>
+                          <input type="text" class="color-picker-hex" maxlength="7" placeholder="#83C6F7" />
+                        </label>
+                      </div>
+                    </div>
+                    <button type="button" id="quickInlineTagAddBtn" class="quick-inline-add-btn">Tạo</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="quick-popover-anchor">
+                <button type="button" class="quick-tool-icon-btn" id="quickDateBtn" title="Chọn ngày">
+                  <i class="bi bi-calendar3"></i>
+                </button>
+                <div class="quick-popover dropdown-picker" id="quickDateDropdown">
+                  <div class="quick-popover-title">Chọn ngày nhanh</div>
+                  <div class="dropdown-quick-chips">
+                    <button type="button" class="dropdown-chip" data-quick-day="today">Hôm nay</button>
+                    <button type="button" class="dropdown-chip" data-quick-day="tomorrow">Ngày mai</button>
+                    <button type="button" class="dropdown-chip" data-quick-day="after_tomorrow">Ngày mốt</button>
+                    <button type="button" class="dropdown-chip danger" data-quick-day="clear">Xóa</button>
+                  </div>
+                  <label class="dropdown-sub-label" for="quickDatePicker">Hoặc chọn ngày cụ thể</label>
+                  <input type="hidden" id="quickDateInput" />
+                  <div class="cal-date-picker cal-date-picker-inline" id="quickDatePickerWrap">
+                    <button type="button" class="cal-date-trigger" id="quickDatePicker"
+                            aria-label="Chọn ngày cụ thể" aria-haspopup="dialog" aria-expanded="false">
+                      <i class="bi bi-calendar-date" aria-hidden="true"></i>
+                      <span id="quickDatePickerLabel">Chọn ngày</span>
+                      <i class="bi bi-chevron-down cal-date-chevron" aria-hidden="true"></i>
+                    </button>
+                    <div class="cal-date-picker-popup" id="quickDatePickerPopup"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="quick-popover-anchor">
+                <button type="button" class="quick-tool-icon-btn" id="quickTimeBtn" title="Chọn giờ">
+                  <i class="bi bi-alarm"></i>
+                </button>
+                <div class="quick-popover dropdown-picker" id="quickTimeDropdown">
+                  <div class="quick-popover-title">Chọn giờ thực hiện</div>
+                  <div class="dropdown-quick-chips">
+                    <button type="button" class="dropdown-chip" data-quick-time="08:00">Sáng 08:00</button>
+                    <button type="button" class="dropdown-chip" data-quick-time="14:00">Chiều 14:00</button>
+                    <button type="button" class="dropdown-chip" data-quick-time="20:00">Tối 20:00</button>
+                    <button type="button" class="dropdown-chip danger" data-quick-time="clear">Xóa</button>
+                  </div>
+                  <div class="time-wheel-grid" id="quickTimeWheel"></div>
+                </div>
+              </div>
+
+              <button type="button" id="quickAddBtn" class="btn-primary btn-sm">Thêm</button>
+            </div>
+          </div>
+
+          <div class="nlp-preview" id="nlpPreview"></div>
+          <div class="quick-date-suggestions" id="quickDateSuggestions" role="group" aria-label="Gợi ý ngày" hidden></div>
+        </div>
+
+        <div class="task-search-row" role="search" aria-label="Tìm và lọc công việc">
+          <label class="task-search-text">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" id="taskSearchInput" placeholder="Tìm theo tên công việc..." autocomplete="off" />
+          </label>
+          <div class="task-search-select">
+            <i class="bi bi-tag" aria-hidden="true"></i>
+            <input type="hidden" id="taskSearchTag" />
+            <div class="custom-select" id="taskSearchTagPicker">
+              <button type="button" class="custom-select-trigger" aria-label="Lọc theo tag" aria-haspopup="listbox" aria-expanded="false">
+                <span id="taskSearchTagLabel">Tất cả tag</span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+              </button>
+              <div class="custom-select-options" id="taskSearchTagOptions" role="listbox"></div>
+            </div>
+          </div>
+          <div class="task-search-date">
+            <i class="bi bi-calendar3" aria-hidden="true"></i>
+            <input type="hidden" id="taskSearchDate" />
+            <div class="cal-date-picker cal-date-picker-field" id="taskSearchDatePickerWrap">
+              <button type="button" class="cal-date-trigger" id="taskSearchDateTrigger" aria-label="Lọc theo ngày" aria-haspopup="dialog" aria-expanded="false">
+                <span id="taskSearchDateLabel">Tất cả ngày</span>
+                <i class="bi bi-chevron-down cal-date-chevron" aria-hidden="true"></i>
+              </button>
+              <div class="cal-date-picker-popup" id="taskSearchDatePopup"></div>
+            </div>
+          </div>
+          <button type="button" class="task-search-clear" id="taskSearchClear" disabled>
+            Xóa lọc
+          </button>
+        </div>
+
+        <div class="toolbar-row">
+          <div class="filter-group" role="group" aria-label="Lọc công việc">
+            <button class="filter-pill active" data-filter="all">Tất cả (<span id="countAll">0</span>)</button>
+            <button class="filter-pill attention-pill" data-filter="attention">
+              <i class="bi bi-exclamation-circle"></i> Cần chú ý (<span id="countAttention">0</span>)
+            </button>
+            <button class="filter-pill" data-filter="today">Hôm nay (<span id="countToday">0</span>)</button>
+            <button class="filter-pill" data-filter="pending">Chưa xong (<span id="countPending">0</span>)</button>
+            <button class="filter-pill" data-filter="completed">Đã xong (<span id="countDone">0</span>)</button>
+          </div>
+
+          <div class="sort-group">
+            <span class="sort-label" id="sortLabel"><i class="bi bi-sort-down"></i> Sắp xếp:</span>
+            <div class="sort-dropdown" id="sortDropdown">
+              <button type="button" class="sort-select-trigger" id="sortSelect" aria-haspopup="listbox" aria-expanded="false" aria-controls="sortOptions" aria-labelledby="sortLabel sortCurrentLabel">
+                <span id="sortCurrentLabel">Trạng thái (Chưa xong lên trên)</span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+              </button>
+              <div class="sort-options" id="sortOptions" role="listbox" aria-labelledby="sortLabel">
+                <button type="button" class="sort-option" role="option" aria-selected="true" data-sort-value="status">Trạng thái (Chưa xong lên trên)</button>
+                <button type="button" class="sort-option" role="option" aria-selected="false" data-sort-value="attention">Cần chú ý (DL / Deadline) trước</button>
+                <button type="button" class="sort-option" role="option" aria-selected="false" data-sort-value="deadline">Hạn chót (Gần nhất → Xa nhất)</button>
+                <button type="button" class="sort-option" role="option" aria-selected="false" data-sort-value="newest">Thời gian tạo (Mới nhất)</button>
+                <button type="button" class="sort-option" role="option" aria-selected="false" data-sort-value="oldest">Thời gian tạo (Cũ nhất)</button>
+                <button type="button" class="sort-option" role="option" aria-selected="false" data-sort-value="alpha">Bảng chữ cái (A → Z)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="task-bulk-toolbar" id="taskBulkToolbar" hidden>
+          <button type="button" class="task-bulk-button select" id="taskSelectionModeBtn">Chọn</button>
+          <span class="bulk-selection-count" id="selectedTaskCount" hidden>0 đã chọn</span>
+          <div class="task-bulk-actions">
+            <button type="button" class="task-bulk-button" id="bulkCompleteTasks" disabled>
+              <i class="bi bi-check2-all" aria-hidden="true"></i> Tick tất cả
+            </button>
+            <button type="button" class="task-bulk-button delete" id="bulkDeleteTasks" disabled>
+              <i class="bi bi-trash3" aria-hidden="true"></i> Xóa tất cả
+            </button>
+          </div>
+        </div>
+        <div class="task-list" id="taskListContainer"></div>
+      </section>
+
+      <!-- TAB 2: LỊCH TRÌNH -->
+      <section class="view-section" id="viewCalendar" role="tabpanel">
+        <div class="calendar-card">
+          <div class="cal-header">
+            <div class="cal-nav">
+              <button class="btn-icon" id="calPrevBtn" title="Trước đó"><i class="bi bi-chevron-left"></i></button>
+              <button class="btn-icon" id="calTodayBtn">Hôm nay</button>
+              <button class="btn-icon" id="calNextBtn" title="Tiếp theo"><i class="bi bi-chevron-right"></i></button>
+              <h2 class="cal-title" id="calTitle">Tuần này</h2>
+            </div>
+
+            <div class="cal-date-picker" id="calDatePickerWrap">
+              <button type="button" class="cal-date-trigger" id="calDatePicker"
+                      aria-label="Chọn ngày để xem lịch" aria-haspopup="dialog" aria-expanded="false">
+                <i class="bi bi-calendar-date" aria-hidden="true"></i>
+                <span id="calDatePickerLabel"></span>
+                <i class="bi bi-chevron-down cal-date-chevron" aria-hidden="true"></i>
+              </button>
+              <div class="cal-date-picker-popup" id="calDatePickerPopup"></div>
+            </div>
+
+            <div class="cal-view-switch">
+              <button class="cal-mode-btn active" id="modeWeekBtn" data-calmode="week">Tuần</button>
+              <button class="cal-mode-btn" id="modeMonthBtn" data-calmode="month">Tháng</button>
+            </div>
+          </div>
+
+          <div id="weekViewContainer"></div>
+          <div id="monthViewContainer" style="display: none;"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: QUẢN LÝ TAG -->
+      <section class="view-section" id="viewTags" role="tabpanel">
+        <div class="tag-manager-card">
+          <div class="tag-manager-header">
+            <div>
+              <h2 class="section-heading"><i class="bi bi-tags"></i> Quản lý Tag công việc</h2>
+              <p class="section-sub">Tạo, chỉnh sửa hoặc xóa tag. Bấm vào từng tag để xem và thao tác với các task thuộc tag đó.</p>
+            </div>
+          </div>
+
+          <form class="tag-create-form" id="createTagForm">
+            <input
+              type="text"
+              id="newTagNameInput"
+              class="form-control"
+              placeholder="Tên tag mới (vd: Học tập, Công việc, Cá nhân)..."
+              maxlength="32"
+              required
+            />
+            <input
+              type="text"
+              id="newTagKeywordsInput"
+              class="form-control"
+              placeholder="Từ khóa tự nhận diện khi gõ task (tùy chọn, phân tách bằng dấu phẩy)..."
+            />
+            <div class="color-picker-row" title="Chọn màu tag">
+              <div class="color-picker" data-color-picker>
+                <input type="hidden" id="newTagColorInput" value="#83C6F7" />
+                <button type="button" class="color-picker-trigger" aria-label="Chọn màu tag">
+                  <span class="color-picker-swatch"></span>
+                  <span class="color-picker-label">#83C6F7</span>
+                  <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                </button>
+                <div class="color-picker-popup">
+                  <div class="color-picker-swatches"></div>
+                  <label class="color-picker-custom">
+                    <span>Mã màu tùy chỉnh</span>
+                    <input type="text" class="color-picker-hex" maxlength="7" placeholder="#83C6F7" />
+                  </label>
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">
+              <i class="bi bi-plus-lg"></i> Thêm tag
+            </button>
+          </form>
+
+          <div class="tag-grid" id="tagGridContainer"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <div class="footer-tip">
+        <i class="bi bi-info-circle"></i>
+        <span>Gõ <strong>thứ 2 và thứ 4</strong> để tạo task ở nhiều ngày; thêm <strong>mỗi tuần</strong> cùng số lần hoặc ngày kết thúc để lặp. Hỗ trợ <strong>mỗi ngày</strong>, <strong>mỗi lần cách nhau 3 ngày</strong>, khoảng ngày <strong>14/12 - 18/12</strong> và từ khóa <strong>dl / deadline</strong>.</span>
+      </div>
+      <div class="footer-brand">TaskFlow · Quản lý công việc cá nhân</div>
+    </footer>
+  </div>
+
+  <!-- Modal chỉnh sửa / tạo nhanh task -->
+  <div class="modal-backdrop" id="taskModalBackdrop" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalTitle">Chi tiết công việc</h3>
+        <button class="modal-close" id="modalCloseBtn" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <form id="taskModalForm">
+        <input type="hidden" id="modalTaskId" />
+        <div class="form-group">
+          <label class="form-label" for="modalTaskTitle">Nội dung công việc</label>
+          <input type="text" id="modalTaskTitle" class="form-control" required placeholder="Nhập tên công việc..." />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" id="modalTaskDateLabel" for="modalTaskDateTrigger">Ngày thực hiện</label>
+            <input type="hidden" id="modalTaskDate" />
+            <div class="cal-date-picker cal-date-picker-field" id="modalTaskDatePickerWrap">
+              <button type="button" class="cal-date-trigger" id="modalTaskDateTrigger" aria-haspopup="dialog" aria-expanded="false">
+                <span id="modalTaskDatePickerLabel">Chọn ngày</span>
+                <i class="bi bi-chevron-down cal-date-chevron" aria-hidden="true"></i>
+              </button>
+              <div class="cal-date-picker-popup" id="modalTaskDatePopup"></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modalTaskTimeTrigger">Giờ thực hiện</label>
+            <input type="hidden" id="modalTaskTime" />
+            <div class="time-picker-field" id="modalTaskTimePicker">
+              <button type="button" class="time-picker-trigger" id="modalTaskTimeTrigger" aria-haspopup="dialog" aria-expanded="false">
+                <i class="bi bi-alarm" aria-hidden="true"></i>
+                <span id="modalTaskTimeLabel">Chọn giờ</span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+              </button>
+              <div class="time-picker-popup" id="modalTaskTimePopup">
+                <div class="time-picker-entry">
+                  <input type="text" class="time-picker-input" id="modalTaskTimeInput" inputmode="text" placeholder="--:--" maxlength="16" aria-label="Nhập giờ theo định dạng giờ hệ thống" />
+                  <div class="time-period-options" id="modalTaskTimePeriod" role="group" aria-label="Buổi sáng hoặc buổi chiều" hidden>
+                    <button type="button" data-time-period="am">AM</button>
+                    <button type="button" data-time-period="pm">PM</button>
+                  </div>
+                </div>
+                <div class="time-picker-wheels">
+                  <div class="time-wheel-column">
+                    <span class="time-wheel-heading">Giờ</span>
+                    <div class="time-wheel-list" id="modalTaskHourWheel" role="listbox" aria-label="Chọn giờ"></div>
+                  </div>
+                  <div class="time-wheel-column">
+                    <span class="time-wheel-heading">Phút</span>
+                    <div class="time-wheel-list" id="modalTaskMinuteWheel" role="listbox" aria-label="Chọn phút"></div>
+                  </div>
+                </div>
+                <div class="time-picker-actions">
+                  <button type="button" class="time-picker-clear" id="modalTaskTimeClear">Xóa giờ</button>
+                  <button type="button" class="time-picker-apply" id="modalTaskTimeApply">Chọn giờ</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="form-group" id="modalTaskEndDateGroup">
+          <span class="form-label">Ngày kết thúc (nếu có)</span>
+          <input type="hidden" id="modalTaskEndDate" />
+          <div class="cal-date-picker cal-date-picker-field" id="modalTaskEndDatePickerWrap">
+            <button type="button" class="cal-date-trigger" id="modalTaskEndDateTrigger" aria-haspopup="dialog" aria-expanded="false">
+              <span id="modalTaskEndDatePickerLabel">Chọn ngày</span>
+              <i class="bi bi-chevron-down cal-date-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="cal-date-picker-popup" id="modalTaskEndDatePopup"></div>
+          </div>
+        </div>
+        <div class="form-group recurrence-form-group">
+          <label class="checkbox-row">
+            <input type="checkbox" id="modalRecurringEnabled" />
+            <span>Lặp lại công việc</span>
+          </label>
+          <div class="recurrence-options" id="modalRecurrenceOptions" hidden>
+            <div class="form-group">
+              <label class="form-label" for="modalRecurrenceStartDateTrigger">Ngày bắt đầu chuỗi</label>
+              <input type="hidden" id="modalRecurrenceStartDate" />
+              <div class="cal-date-picker cal-date-picker-field" id="modalRecurrenceStartDatePickerWrap">
+                <button type="button" class="cal-date-trigger" id="modalRecurrenceStartDateTrigger" aria-haspopup="dialog" aria-expanded="false">
+                  <span id="modalRecurrenceStartDatePickerLabel">Chọn ngày</span>
+                  <i class="bi bi-chevron-down cal-date-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="cal-date-picker-popup" id="modalRecurrenceStartDatePopup"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <span class="form-label">Tần suất lặp</span>
+              <div class="recurrence-frequency" role="group" aria-label="Tần suất lặp">
+                <label><input type="radio" name="recurrenceFrequency" value="day" /><span>Ngày</span></label>
+                <label><input type="radio" name="recurrenceFrequency" value="week" checked /><span>Tuần</span></label>
+                <label><input type="radio" name="recurrenceFrequency" value="month" /><span>Tháng</span></label>
+              </div>
+              <label class="recurrence-interval">
+                <span class="form-label">Mỗi</span>
+                <input type="number" id="modalRecurrenceInterval" class="form-control" min="1" max="1200" step="1" value="1" />
+                <span id="modalRecurrenceUnit">tuần</span>
+              </label>
+            </div>
+            <div class="form-group">
+              <span class="form-label">Ngày cụ thể (không bắt buộc)</span>
+              <div class="recurrence-weekdays" role="group" aria-label="Các ngày lặp lại">
+                <label><input type="checkbox" name="recurrenceWeekday" value="1" /><span>T2</span></label>
+                <label><input type="checkbox" name="recurrenceWeekday" value="2" /><span>T3</span></label>
+                <label><input type="checkbox" name="recurrenceWeekday" value="3" /><span>T4</span></label>
+                <label><input type="checkbox" name="recurrenceWeekday" value="4" /><span>T5</span></label>
+                <label><input type="checkbox" name="recurrenceWeekday" value="5" /><span>T6</span></label>
+                <label><input type="checkbox" name="recurrenceWeekday" value="6" /><span>T7</span></label>
+                <label><input type="checkbox" name="recurrenceWeekday" value="0" /><span>CN</span></label>
+              </div>
+            </div>
+            <div class="form-group">
+              <span class="form-label">Kết thúc lặp lại</span>
+              <div class="recurrence-end-modes">
+                <label class="checkbox-row">
+                  <input type="radio" name="recurrenceEndMode" value="count" checked />
+                  <span>Sau số lần</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="radio" name="recurrenceEndMode" value="date" />
+                  <span>Đến ngày</span>
+                </label>
+              </div>
+              <div class="recurrence-end-fields">
+                <label id="modalRecurrenceCountGroup">
+                  <span class="form-label">Tổng số lần (tính cả lần đầu)</span>
+                  <input type="number" id="modalRecurrenceCount" class="form-control" min="1" step="1" value="5" />
+                </label>
+                <div id="modalRecurrenceEndDateGroup" hidden>
+                  <span class="form-label">Ngày kết thúc</span>
+                  <input type="hidden" id="modalRecurrenceEndDate" />
+                  <div class="cal-date-picker cal-date-picker-field" id="modalRecurrenceEndDatePickerWrap">
+                    <button type="button" class="cal-date-trigger" id="modalRecurrenceEndDateTrigger" aria-haspopup="dialog" aria-expanded="false">
+                      <span id="modalRecurrenceEndDatePickerLabel">Chọn ngày</span>
+                      <i class="bi bi-chevron-down cal-date-chevron" aria-hidden="true"></i>
+                    </button>
+                    <div class="cal-date-picker-popup" id="modalRecurrenceEndDatePopup"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="form-group" id="modalEditScopeWrap" hidden>
+          <span class="form-label">Áp dụng chỉnh sửa cho</span>
+          <div class="recurrence-scope-options">
+            <label class="checkbox-row">
+              <input type="radio" name="recurrenceEditScope" value="only" />
+              <span>Chỉ task này</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="radio" name="recurrenceEditScope" value="all" checked />
+              <span>Tất cả task trong chuỗi</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="radio" name="recurrenceEditScope" value="future" />
+              <span>Task này và các task sau</span>
+            </label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gán tag</label>
+          <div class="modal-tag-selector" id="modalTagSelector"></div>
+          <div class="modal-tag-create">
+            <input
+              type="text"
+              id="modalInlineTagName"
+              class="form-control"
+              placeholder="Tên tag mới..."
+              maxlength="32"
+              aria-label="Tên tag mới"
+            />
+            <div class="color-picker color-picker-compact" data-color-picker>
+              <input type="hidden" id="modalInlineTagColor" value="#83C6F7" />
+              <button type="button" class="color-picker-trigger" aria-label="Chọn màu tag mới">
+                <span class="color-picker-swatch"></span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+              </button>
+              <div class="color-picker-popup">
+                <div class="color-picker-swatches"></div>
+                <label class="color-picker-custom">
+                  <span>Mã màu</span>
+                  <input type="text" class="color-picker-hex" maxlength="7" placeholder="#83C6F7" />
+                </label>
+              </div>
+            </div>
+            <button type="button" class="quick-inline-add-btn" id="modalInlineTagAddBtn">Tạo tag</button>
+          </div>
+        </div>
+        <div class="form-group modal-checks">
+          <label class="checkbox-row">
+            <input type="checkbox" id="modalTaskAttention" />
+            <span>Đưa vào diện cần chú ý (DL / Deadline)</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="modalTaskCompleted" />
+            <span>Đã hoàn thành công việc này</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-danger-ghost" id="modalDeleteBtn"><i class="bi bi-trash3"></i> Xóa</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn-icon" id="modalCancelBtn">Hủy</button>
+            <button type="submit" class="btn-primary">Lưu thay đổi</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal chỉnh sửa Tag -->
+  <div class="modal-backdrop" id="editTagModalBackdrop" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="editTagModalTitle">
+      <div class="modal-header">
+        <h3 class="modal-title" id="editTagModalTitle">Chỉnh sửa Tag</h3>
+        <button class="modal-close" id="editTagModalCloseBtn" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <form id="editTagForm">
+        <input type="hidden" id="editTagId" />
+        <div class="form-group">
+          <label class="form-label" for="editTagName">Tên tag</label>
+          <input type="text" id="editTagName" class="form-control" maxlength="32" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="editTagKeywords">Từ khóa tự nhận diện (phân tách bằng dấu phẩy)</label>
+          <input type="text" id="editTagKeywords" class="form-control" placeholder="vd: báo cáo, nộp bài, slide..." />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="editTagColorTrigger">Màu sắc</label>
+          <div class="color-picker" data-color-picker>
+            <input type="hidden" id="editTagColor" />
+            <button type="button" class="color-picker-trigger" id="editTagColorTrigger">
+              <span class="color-picker-swatch"></span>
+              <span class="color-picker-label"></span>
+              <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+            <div class="color-picker-popup">
+              <div class="color-picker-swatches"></div>
+              <label class="color-picker-custom">
+                <span>Mã màu tùy chỉnh</span>
+                <input type="text" class="color-picker-hex" maxlength="7" placeholder="#83C6F7" />
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <div></div>
+          <div class="modal-footer-right">
+            <button type="button" class="btn-icon" id="editTagCancelBtn">Hủy</button>
+            <button type="submit" class="btn-primary">Lưu tag</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Popup chi tiết các task trong Tag -->
+  <div class="modal-backdrop" id="tagTasksModalBackdrop" aria-hidden="true">
+    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="tagTasksModalTitle">
+      <div class="modal-header">
+        <div class="tag-popup-heading">
+          <span class="tag-swatch" id="tagTasksSwatch"></span>
+          <h3 class="modal-title" id="tagTasksModalTitle">Task theo Tag</h3>
+          <span class="tag-count-pill" id="tagTasksCountBadge">0 task</span>
+        </div>
+        <button class="modal-close" id="tagTasksModalCloseBtn" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="tag-popup-list" id="tagTasksListContainer"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModalBackdrop" aria-hidden="true">
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <h3 class="modal-title" id="settingsModalTitle">Cài đặt</h3>
+        <button type="button" class="modal-close" id="settingsModalCloseBtn" aria-label="Đóng">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-row" for="completionSoundToggle">
+          <input type="checkbox" id="completionSoundToggle" />
+          <span>Phát âm thanh khi tạo, hoàn thành hoặc xóa task</span>
+        </label>
+        <p class="section-sub settings-help">Âm thanh phát khi thêm task, đánh dấu hoàn thành hoặc xóa task.</p>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-row" for="startupToggle">
+          <input type="checkbox" id="startupToggle" />
+          <span>Tự mở TaskFlow khi đăng nhập Windows</span>
+        </label>
+        <p class="section-sub settings-help" id="startupSettingHelp">
+          Tùy chọn này mặc định đang tắt.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/nlp.js"></script>
+  <script src="js/calendar.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

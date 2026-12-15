@@ -1,0 +1,8 @@
+node_modules/
+dist/
+release/
+package-win/
+package-win-update/
+package-win-audio/
+package-win-startup/
+package-win-release/

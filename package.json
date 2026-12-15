@@ -1,0 +1,58 @@
+{
+  "name": "taskflow-desktop",
+  "version": "1.0.0",
+  "description": "TaskFlow personal task and schedule manager",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "test": "node --test",
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --config.electronDist=node_modules/electron/dist",
+    "update": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/update-windows.ps1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "build": {
+    "appId": "com.taskflow.personal",
+    "productName": "TaskFlow",
+    "directories": {
+      "output": "package-win"
+    },
+    "files": [
+      "index.html",
+      "styles.css",
+      "js/**/*",
+      "assets/**/*",
+      "electron/**/*",
+      "node_modules/@fontsource/be-vietnam-pro/**/*",
+      "node_modules/bootstrap-icons/**/*"
+    ],
+    "win": {
+      "icon": "assets/logo.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "assets/logo.ico",
+      "uninstallerIcon": "assets/logo.ico",
+      "installerHeaderIcon": "assets/logo.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "^5.3.1",
+    "bootstrap-icons": "^1.13.2"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true
+  }
+}
